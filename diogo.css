@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pista de Corrida 2D</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            background-color: #f0f0f0;
+        }
+
+        /* Cenário: Céu Azul */
+        .cenario {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to bottom, #4a90e2, #87ceeb);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        /* Nuvens decorativas no céu */
+        .nuvem {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50px;
+            top: 10%;
+            left: 10%;
+            width: 150px;
+            height: 50px;
+        }
+        .nuvem:nth-child(2) { top: 20%; left: 60%; width: 200px; height: 60px; }
+
+        /* Pista de Corrida Vermelha */
+        .pista {
+            position: relative;
+            width: 100%;
+            height: 420px; /* 6 raias de 70px */
+            background-color: #d9383a;
+            border-top: 5px solid #fff;
+            border-bottom: 5px solid #fff;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.2);
+        }
+
+        /* Raias (Linhas Brancas) */
+        .raia {
+            position: relative;
+            width: 100%;
+            height: 70px;
+            border-bottom: 3px dashed #ffffff;
+            display: flex;
+            align-items: center;
+        }
+        .raia:last-child {
+            border-bottom: none;
+        }
+
+        /* Linha de Chegada */
+        .linha-chegada {
+            position: absolute;
+            right: 120px;
+            top: 0;
+            width: 15px;
+            height: 100%;
+            background: repeating-conic-gradient(#000 0% 25%, #fff 0% 50%) 50% / 10px 10px;
+            z-index: 2;
+        }
+
+        /* Juízes no Final da Pista */
+        .zona-juizes {
+            position: absolute;
+            right: 15px;
+            top: 0;
+            width: 90px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 2px solid rgba(255, 255, 255, 0.3);
+            z-index: 2;
+        }
+
+        .juiz {
+            width: 35px;
+            height: 35px;
+            background-color: #222; /* Uniforme escuro */
+            border: 2px solid #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        /* Prancheta do juiz */
+        .juiz::after {
+            content: '📋';
+            position: absolute;
+            left: -15px;
+            font-size: 12px;
+        }
+
+        /* Corredores */
+        .corredor {
+            position: absolute;
+            left: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 16px;
+            color: white;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+            border: 3px solid #fff;
+            
+            /* Ativação da animação de corrida */
+            animation-name: correr;
+            animation-iteration-count: infinite;
+            animation-timing-function: linear;
+        }
+
+        /* Cores distintas para cada corredor */
+        .c1 { background-color: #f1c40f; } /* Amarelo */
+        .c2 { background-color: #9b59b6; } /* Roxo */
+        .c3 { background-color: #2ecc71; } /* Verde */
+        .c4 { background-color: #e67e22; } /* Laranja */
+        .c5 { background-color: #1abc9c; } /* Ciano */
+        .c6 { background-color: #34495e; } /* Cinza Escuro */
+
+        /* Lógica da alternância de vencedores:
+           Cada corredor tem um tempo de duração (duration) e um tempo de espera (delay) diferente.
+           A cada ciclo (rodada), a combinação de tempos faz com que um chegue primeiro.
+        */
+        .raia:nth-child(1) .corredor { animation-duration: 4.2s; animation-delay: 0.1s; }
+        .raia:nth-child(2) .corredor { animation-duration: 3.9s; animation-delay: 0.5s; }
+        .raia:nth-child(3) .corredor { animation-duration: 4.5s; animation-delay: 0.0s; }
+        .raia:nth-child(4) .corredor { animation-duration: 3.6s; animation-delay: 0.8s; }
+        .raia:nth-child(5) .corredor { animation-duration: 4.1s; animation-delay: 0.3s; }
+        .raia:nth-child(6) .corredor { animation-duration: 4.0s; animation-delay: 0.6s; }
+
+        /* Animação do movimento de corrida da esquerda para a direita */
+        @keyframes correr {
+            0% {
+                left: 10px;
+            }
+            /* O ponto de parada final ultrapassa um pouco a linha de chegada (calc(100% - 170px)) */
+            100% {
+                left: calc(100% - 170px);
+            }
+        }
+
+        /* Placar explicativo no céu */
+        .placar {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cenario">
+        <div class="nuvem"></div>
+        <div class="nuvem"></div>
+
+        <div class="placar">
+            <h2>Grande Corrida 2D</h2>
+            <p>Os juízes estão atentos! A cada rodada o resultado muda.</p>
+        </div>
+
+        <div class="pista">
+            
+            <div class="linha-chegada"></div>
+
+            <div class="zona-juizes">
+                <div class="juiz">J1</div>
+                <div class="juiz">J2</div>
+                <div class="juiz">J3</div>
+            </div>
+
+            <div class="raia">
+                <div class="corredor c1">1</div>
+            </div>
+            <div class="raia">
+                <div class="corredor c2">2</div>
+            </div>
+            <div class="raia">
+                <div class="corredor c3">3</div>
+            </div>
+            <div class="raia">
+                <div class="corredor c4">4</div>
+            </div>
+            <div class="raia">
+                <div class="corredor c5">5</div>
+            </div>
+            <div class="raia">
+                <div class="corredor c6">6</div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+</html>
